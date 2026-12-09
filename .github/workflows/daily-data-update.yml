@@ -1,0 +1,162 @@
+name: Daily Data Update
+
+# Runs every weekday at 02:00 UTC (after Dukascopy publishes prior day)
+# NOTE: This workflow requires a Windows runner (self-hosted) because:
+# 1. dukascopy-node is used for downloads (Node.js CLI)
+# 2. MT5 .hst format conversion is Windows-oriented
+# 3. The pipeline uses Windows paths
+#
+# For GitHub Actions, use a self-hosted Windows runner, or:
+# - Pre-download data on Windows, commit Parquet to repo
+# - Use alternative Python HTTPS downloader (has connectivity issues)
+
+on:
+  schedule:
+    - cron: '0 2 * * 1-5'  # Mon-Fri 02:00 UTC
+  workflow_dispatch:        # Manual trigger
+    inputs:
+      catchup_days:
+        description: 'Catch up last N trading days (for holidays)'
+        required: false
+        default: '0'
+        type: string
+      specific_date:
+        description: 'Specific date YYYY-MM-DD (optional)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  daily-update:
+    name: Update Historical Data (Windows)
+    runs-on: [self-hosted, windows]  # Requires Windows self-hosted runner
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Set up Node.js (for dukascopy-node)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas numpy aiohttp requests pyyaml
+
+      - name: Install dukascopy-node
+        run: |
+          cd C:\Users\motwa\Downloads\DUKASCOPY_ALL_MARKETS_M1
+          npm ci
+
+      - name: Create data directories
+        run: |
+          mkdir -p data/tick/mt5_bases/Custom
+          mkdir -p data/tick/parquet
+          $symbols = @("EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "US30", "US100", "US500", "BTCUSD", "ETHUSD")
+          foreach ($sym in $symbols) {
+            mkdir -p data/tick/mt5_bases/Custom/$sym
+          }
+
+      - name: Run daily update
+        id: update
+        env:
+          CATCHUP_DAYS: ${{ github.event.inputs.catchup_days || '0' }}
+          SPECIFIC_DATE: ${{ github.event.inputs.specific_date || '' }}
+        run: |
+          cd ${{ github.workspace }}
+
+          # Build command
+          $CMD = "python scripts/data_pipeline/daily_update.py"
+
+          if ($env:SPECIFIC_DATE) {
+            $CMD = "$CMD --date $env:SPECIFIC_DATE"
+          } elseif ($env:CATCHUP_DAYS -ne "0") {
+            $CMD = "$CMD --catchup $env:CATCHUP_DAYS"
+          }
+
+          echo "Running: $CMD"
+          & $CMD
+
+      - name: Upload Parquet artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parquet-data-${{ github.run_number }}
+          path: data/tick/parquet/
+          retention-days: 30
+          compression-level: 6
+
+      - name: Upload Dukascopy raw data (MARKET_DATA)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dukascopy-raw-${{ github.run_number }}
+          path: C:\Users\motwa\Downloads\DUKASCOPY_ALL_MARKETS_M1\MARKET_DATA\
+          retention-days: 7
+          compression-level: 6
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Daily Data Update Summary" >> $env:GITHUB_STEP_SUMMARY
+          echo "- **Run**: ${{ github.run_number }}" >> $env:GITHUB_STEP_SUMMARY
+          echo "- **Date**: ${{ github.event.schedule || github.event.inputs.specific_date || 'yesterday' }}" >> $env:GITHUB_STEP_SUMMARY
+          echo "- **Symbols**: EURUSD, GBPUSD, USDJPY, XAUUSD, US30, US100, US500, BTCUSD, ETHUSD" >> $env:GITHUB_STEP_SUMMARY
+          echo "- **Timeframes**: M1, M5, M15, M30, H1, H4, D1" >> $env:GITHUB_STEP_SUMMARY
+          echo "- **Status**: ${{ job.status }}" >> $env:GITHUB_STEP_SUMMARY
+
+          $COUNT = (Get-ChildItem data/tick/parquet -Filter "*.parquet" -Recurse).Count
+          echo "- **Parquet files**: $COUNT" >> $env:GITHUB_STEP_SUMMARY
+
+  # Alternative: Lightweight data update using Python HTTPS downloader (for Linux runners)
+  # This is a fallback if Windows runner is unavailable
+  daily-update-linux-fallback:
+    name: Update Data (Linux fallback - limited)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: false  # Disabled by default - enable if needed
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas numpy aiohttp requests pyyaml
+
+      - name: Create data directories
+        run: |
+          mkdir -p data/tick/dukascopy
+          mkdir -p data/tick/parquet
+
+      - name: Download from Dukascopy HTTPS (fallback)
+        run: |
+          echo "Fallback: Python HTTPS downloader"
+          echo "Note: This often fails due to network restrictions"
+          # python bridges/mt5/data_pipeline/dukascopy_downloader.py --symbol EURUSD --start 2024-01-01 --end 2024-01-02
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parquet-data-linux-${{ github.run_number }}
+          path: data/tick/parquet/
+          retention-days: 30

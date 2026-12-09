@@ -1,0 +1,22 @@
+{
+  "name": "TestDonchianBreakout",
+  "asset_class": "futures",
+  "entry_logic": "Price breaks 20-period Donchian channel high/low",
+  "exit_logic": "2R target or trailing stop at 10-period Donchian",
+  "stop_logic": "1.5x ATR(14) trailing stop",
+  "sizing_logic": "0.5% risk per trade, max 2 positions",
+  "timeframe": "Minute15",
+  "symbols": [
+    "NQ",
+    "ES"
+  ],
+  "parameters": {
+    "EntryPeriod": 20,
+    "ExitPeriod": 10,
+    "AtrPeriod": 14,
+    "AtrMultiplier": 1.5,
+    "RiskPerTradePct": 0.5
+  },
+  "regime_filter": "ADX > 25",
+  "notes": ""
+}

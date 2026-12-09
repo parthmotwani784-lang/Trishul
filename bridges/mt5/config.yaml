@@ -1,0 +1,36 @@
+# Trishul MT5 Bridge Configuration
+
+# MT5 Terminal
+mt5_terminal_path: "C:\\Program Files\\MetaTrader 5\\terminal64.exe"
+
+# Connector (C# .NET 8)
+connector_port: 5555
+# connector_build_path: "bridges/mt5/connector/bin/Release/net8.0/win-x64/publish/MT5Connector.exe"
+
+# Bridge EA
+bridge_ea_path: "bridges/mt5/ea/BridgeEA.mq5"
+
+# Data
+dukascopy_data_dir: "data/tick"
+results_dir: "data/backtests"
+
+# Timeouts (seconds)
+timeout_compile: 60
+timeout_backtest: 300
+timeout_connector_start: 10
+
+# Default backtest parameters
+default_symbol: "EURUSD"
+default_timeframe: "M15"
+default_from_date: "2024.01.01"
+default_to_date: "2024.12.31"
+default_deposit: 100000
+default_leverage: 100
+
+# MCP Server
+mcp_http_port: 8080
+mcp_stdio_enabled: true
+
+# Logging
+log_level: "INFO"
+log_file: "logs/mt5_bridge.log"

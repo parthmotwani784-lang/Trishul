@@ -1,0 +1,404 @@
+syntax = "proto3";
+
+package metaea_bridge;
+
+option csharp_namespace = "MetaEABridge.Grpc";
+
+// ============================================================================
+// MetaEABridge gRPC Service
+// Thin bridge for MT5-only prop firms: connects Meta EA to Quant Dash
+// ============================================================================
+
+// --- Enums ---
+enum SignalType {
+  SIGNAL_NONE       = 0;
+  SIGNAL_LONG       = 1;
+  SIGNAL_SHORT      = 2;
+  SIGNAL_CLOSE_LONG = 3;
+  SIGNAL_CLOSE_SHORT = 4;
+  SIGNAL_CLOSE_ALL  = 5;
+}
+
+enum StrategyStatus {
+  STRATEGY_INACTIVE  = 0;
+  STRATEGY_ACTIVE    = 1;
+  STRATEGY_PAUSED    = 2;
+  STRATEGY_KILLED    = 3;
+}
+
+enum MarketRegime {
+  REGIME_UNKNOWN      = 0;
+  REGIME_TREND_UP     = 1;
+  REGIME_TREND_DOWN   = 2;
+  REGIME_CHOP         = 3;
+  REGIME_SQUEEZE      = 4;
+  REGIME_BREAKOUT     = 5;
+  REGIME_OVERBOUGHT   = 6;
+  REGIME_OVERSOLD     = 7;
+}
+
+enum AlertSeverity {
+  ALERT_INFO    = 0;
+  ALERT_WARN    = 1;
+  ALERT_CRITICAL = 2;
+}
+
+// --- Core Messages ---
+
+// Signal from strategy to bridge
+message Signal {
+  SignalType type = 1;
+  string symbol = 2;
+  double price = 3;
+  double sl = 4;
+  double tp = 5;
+  double volume = 6;
+  double risk_pct = 7;
+  int32 magic = 8;
+  string comment = 9;
+  int64 expiry = 10;           // Unix timestamp
+  MarketRegime regime = 11;
+  double confidence = 12;
+}
+
+// Routing decision from bridge to Meta EA
+message RoutingDecision {
+  bool routed = 1;
+  int64 account_id = 2;
+  string reason = 3;
+  double confidence = 4;
+  string firm_key = 5;
+  string program_name = 6;
+  string phase = 7;
+}
+
+// Trade result (closed trade)
+message TradeResult {
+  uint64 ticket = 1;
+  string symbol = 2;
+  int32 type = 3;              // ORDER_TYPE_BUY/SELL
+  double volume = 4;
+  double price_open = 5;
+  double price_close = 6;
+  double profit = 7;
+  double commission = 8;
+  double swap = 9;
+  int64 time_open = 10;        // Unix timestamp
+  int64 time_close = 11;       // Unix timestamp
+  int32 magic = 12;
+  string comment = 13;
+  int32 retcode = 14;
+}
+
+// Account information
+message AccountInfo {
+  int64 account_id = 1;
+  string firm_key = 2;
+  string program_name = 3;
+  string phase = 4;
+  double balance = 5;
+  double equity = 6;
+  double starting_balance = 7;
+  bool is_active = 8;
+  double max_risk_pct = 9;
+  string symbol_filter = 10;
+  int32 tf_filter = 11;
+  string assigned_strategy = 12;
+}
+
+// Strategy requirements for routing
+message StrategyRequirements {
+  string name = 1;
+  string type = 2;
+  string symbol = 3;
+  int32 timeframe = 4;
+  double risk_per_trade_pct = 5;
+  double max_drawdown_pct = 6;
+  MarketRegime regime_filter = 7;
+  bool requires_funded = 8;
+  repeated string firm_preference = 9;
+  string asset_class = 10;
+  double min_account_size = 11;
+  double max_account_size = 12;
+  double target_dd_pct = 13;
+  double target_profit_pct = 14;
+  int32 min_trading_days = 15;
+  bool requires_news_filter = 16;
+  bool allows_weekend_hold = 17;
+  int32 max_positions = 18;
+  double expected_sharpe = 19;
+  double expected_dd_corr = 20;
+}
+
+// Risk check result
+message RiskCheckResult {
+  bool allowed = 1;
+  string reason = 2;
+  double max_volume = 3;
+  double suggested_volume = 4;
+  bool kill_switch = 5;
+}
+
+// Portfolio risk limits
+message PortfolioRiskLimits {
+  double max_portfolio_dd_pct = 1;
+  double max_daily_portfolio_loss_pct = 2;
+  double max_strategy_dd_pct = 3;
+  double max_strategy_daily_loss_pct = 4;
+  int32 max_concurrent_strategies = 5;
+  int32 max_accounts_per_firm = 6;
+  double max_correlation = 7;
+}
+
+// Account risk state
+message AccountRiskState {
+  int64 account_id = 1;
+  string firm_key = 2;
+  string program_name = 3;
+  string phase = 4;
+  double starting_equity = 5;
+  double current_equity = 6;
+  double peak_equity = 7;
+  double daily_pnl = 8;
+  double weekly_pnl = 9;
+  double phase_pnl = 10;
+  int32 trades_today = 11;
+  int32 trades_this_week = 12;
+  int32 consecutive_wins = 13;
+  int32 consecutive_losses = 14;
+  int64 last_trade_time = 15;
+  int64 last_reset_time = 16;
+  int32 trading_days = 17;
+  bool killed = 18;
+  bool daily_dd_breached = 19;
+  bool max_dd_breached = 20;
+  bool weekly_dd_breached = 21;
+}
+
+// Strategy account state
+message StrategyAccountState {
+  string strategy_name = 1;
+  int64 account_id = 2;
+  double peak_equity = 3;
+  double current_equity = 4;
+  double daily_pnl = 5;
+  int32 trades_today = 6;
+  int32 consecutive_wins = 7;
+  int32 consecutive_losses = 8;
+  bool killed = 9;
+  int64 last_trade_time = 10;
+}
+
+// Alert message
+message Alert {
+  AlertSeverity severity = 1;
+  string strategy_name = 2;
+  string metric = 3;
+  string message = 4;
+  double current_value = 5;
+  double threshold = 6;
+  int64 timestamp = 7;
+}
+
+// Health check
+message HealthStatus {
+  bool connected = 1;
+  string status = 2;
+  int64 timestamp = 3;
+  int32 active_strategies = 4;
+  int32 total_strategies = 5;
+  int32 active_accounts = 6;
+  double portfolio_dd_pct = 7;
+  double daily_pnl_pct = 8;
+  repeated Alert alerts = 9;
+}
+
+// ============================================================================
+// Service Definition
+// ============================================================================
+
+service MetaEABridge {
+  // --- Strategy Registration ---
+  // Register a strategy with the bridge (called on Meta EA startup)
+  rpc RegisterStrategy(RegisterStrategyRequest) returns (RegisterStrategyResponse);
+
+  // Register an account with the bridge
+  rpc RegisterAccount(RegisterAccountRequest) returns (RegisterAccountResponse);
+
+  // --- Real-time Signal Routing ---
+  // Meta EA sends signal, bridge returns routing decision
+  rpc RouteSignal(RouteSignalRequest) returns (RouteSignalResponse);
+
+  // Meta EA reports closed trade, bridge records for risk/analytics
+  rpc ReportTrade(ReportTradeRequest) returns (ReportTradeResponse);
+
+  // --- Risk Management ---
+  // Check if trade is allowed (risk limits, firm rules)
+  rpc CheckRisk(CheckRiskRequest) returns (CheckRiskResponse);
+
+  // Check strategy kill conditions
+  rpc CheckKillConditions(CheckKillRequest) returns (CheckKillResponse);
+
+  // --- Monitoring & Health ---
+  // Get health status (for dashboard/polling)
+  rpc GetHealth(GetHealthRequest) returns (HealthStatus);
+
+  // Subscribe to real-time alerts (server-side streaming)
+  rpc SubscribeAlerts(SubscribeAlertsRequest) returns (stream Alert);
+
+  // Subscribe to equity updates (server-side streaming)
+  rpc SubscribeEquity(SubscribeEquityRequest) returns (stream AccountEquityUpdate);
+
+  // --- Configuration ---
+  // Get firm rules for account
+  rpc GetFirmRules(GetFirmRulesRequest) returns (GetFirmRulesResponse);
+
+  // Update strategy requirements from Quant Dash
+  rpc UpdateStrategyRequirements(UpdateStrategyRequirementsRequest) returns (UpdateStrategyRequirementsResponse);
+
+  // Set DD correlation between strategies (from Quant Dash)
+  rpc SetDDCorrelation(SetDDCorrelationRequest) returns (SetDDCorrelationResponse);
+
+  // --- Shutdown ---
+  // Graceful shutdown
+  rpc Shutdown(ShutdownRequest) returns (ShutdownResponse);
+}
+
+// --- Request/Response Messages ---
+
+message RegisterStrategyRequest {
+  StrategyRequirements requirements = 1;
+  string meta_ea_instance_id = 2;  // Unique ID of this Meta EA instance
+}
+
+message RegisterStrategyResponse {
+  bool success = 1;
+  string message = 2;
+  string strategy_id = 3;  // Assigned internal ID
+}
+
+message RegisterAccountRequest {
+  AccountInfo account = 1;
+  string meta_ea_instance_id = 2;
+}
+
+message RegisterAccountResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message RouteSignalRequest {
+  string strategy_name = 1;
+  Signal signal = 2;
+  int64 account_id = 3;        // Current account (for context)
+  double account_equity = 4;
+  double account_balance = 5;
+}
+
+message RouteSignalResponse {
+  RoutingDecision decision = 1;
+}
+
+message ReportTradeRequest {
+  TradeResult trade = 1;
+  string strategy_name = 2;
+  int64 account_id = 3;
+}
+
+message ReportTradeResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message CheckRiskRequest {
+  string strategy_name = 1;
+  int64 account_id = 2;
+  Signal signal = 3;
+  double account_equity = 4;
+  double account_balance = 5;
+}
+
+message CheckRiskResponse {
+  RiskCheckResult result = 1;
+}
+
+message CheckKillRequest {
+  string strategy_name = 1;
+  int64 account_id = 2;
+  double account_equity = 3;
+  double account_balance = 4;
+}
+
+message CheckKillResponse {
+  bool killed = 1;
+  string reason = 2;
+}
+
+message GetHealthRequest {
+  string meta_ea_instance_id = 1;
+}
+
+message SubscribeAlertsRequest {
+  string meta_ea_instance_id = 1;
+  AlertSeverity min_severity = 2;
+}
+
+message SubscribeEquityRequest {
+  string meta_ea_instance_id = 1;
+  repeated int64 account_ids = 2;
+}
+
+message AccountEquityUpdate {
+  int64 account_id = 1;
+  double equity = 2;
+  double balance = 3;
+  double dd_pct = 4;
+  int64 timestamp = 5;
+}
+
+message GetFirmRulesRequest {
+  string firm_key = 1;
+  string program_name = 2;
+  string phase = 3;
+}
+
+message GetFirmRulesResponse {
+  double daily_dd_limit = 1;
+  double max_dd_limit = 2;
+  double profit_target = 3;
+  int32 min_trading_days = 4;
+  int32 max_positions = 5;
+  bool news_filter = 6;
+  bool weekend_hold = 7;
+  double profit_split = 8;
+}
+
+message UpdateStrategyRequirementsRequest {
+  StrategyRequirements requirements = 1;
+}
+
+message UpdateStrategyRequirementsResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message SetDDCorrelationRequest {
+  string strategy1 = 1;
+  string strategy2 = 2;
+  double correlation = 3;
+}
+
+message SetDDCorrelationResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message ShutdownRequest {
+  string meta_ea_instance_id = 1;
+  bool save_state = 2;
+}
+
+message ShutdownResponse {
+  bool success = 1;
+  string message = 2;
+}

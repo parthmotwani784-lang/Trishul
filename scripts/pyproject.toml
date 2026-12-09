@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trishul"
+version = "0.1.0"
+description = "Trishul Autonomous Trading Factory"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "ruamel.yaml>=0.17",
+    "scrapling>=0.1.0",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "structlog>=24.1",
+    "rich>=13.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.21",
+    "pytest-cov>=4.1",
+    "black>=23.0",
+    "ruff>=0.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bridges*", "dash*", "ea*", "loops*", "config*", "vault*", "voice*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "PTH", "SIM", "T20"]
+ignore = ["E501", "B008"]
+exclude = ["build", "dist", ".venv", "__pycache__", "*.pyc", "bridges/mt5/connector/bin"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]

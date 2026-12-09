@@ -1,0 +1,142 @@
+# Trishul System Configuration
+# All paths, ports, and defaults for the trading factory
+
+# Data paths - UPDATE THESE FOR YOUR ENVIRONMENT
+paths:
+  # NT8 Documents folder (where NinjaTrader stores strategies/backtests)
+  nt8_documents: "C:\\Users\\motwa\\OneDrive\\Documents\\NinjaTrader 8"
+
+  # MT5 Terminal ID (from File -> Open Data Folder -> folder name)
+  mt5_terminal_id: ""  # e.g., "1234567890ABCDEF"
+
+  # Data root for all Trishul data
+  data_root: "data"
+
+  # Backtest cache (from Quant Dash / bridges)
+  backtest_cache: "data/backtests"
+
+  # Live trades (from Meta EA)
+  live_trades: "data/live"
+
+  # Obsidian vault for knowledge base
+  vault: "vault/obsidian"
+
+  # Logs directory
+  logs: "logs"
+
+# Network ports
+ports:
+  mt5_connector: 5555        # MT5 .NET connector
+  mcp_http: 8080             # MCP HTTP server
+  voice_ws: 8765             # Voice orchestration WebSocket
+  dashboard_api: 8000        # Quant Dash REST API
+  dashboard_ws: 8001         # Quant Dash WebSocket
+
+# Default trading parameters
+defaults:
+  starting_balance: 100000
+  risk_per_trade_pct: 0.005
+  max_portfolio_dd_pct: 0.10
+  monte_carlo_sims: 10000
+  correlation_window: 60      # Days for DD correlation
+  dd_corr_threshold: 0.5      # Max DD correlation for portfolio
+
+  # Gate thresholds
+  min_trades_gate3: 100       # Min trades for param robustness
+  min_trades_gate4: 50        # Min trades per timeframe
+  min_symbols_gate5: 20       # Min symbols for multi-instrument
+  min_gate9_pass_rate: 0.20   # Min 20% pass rate for prop sim
+  min_gate9_edge_ratio: 1.0   # Must beat coin-flip
+  min_gate9_ev_multiple: 2.0  # EV > 2x fee
+
+# Schedule (cron expressions for Windows Task Scheduler / cron)
+schedule:
+  # Audit Agent: Nightly at 22:00 UTC on weekdays (after US close)
+  audit_agent: "0 22 * * 1-5"
+
+  # Rules Watcher: Every 6 hours (00, 06, 12, 18 UTC)
+  rules_watcher: "0 */6 * * *"
+
+  # Research Pipeline: Continuous (daemon mode)
+  research_pipeline: "continuous"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "json"
+  file: "logs/trishul.log"
+  max_size_mb: 100
+  backup_count: 10
+
+# Notification settings (can be overridden by env vars)
+notifications:
+  console: true
+  file: true
+  file_path: "logs/rules_watcher/alerts.log"
+
+  # Discord (set RW_DISCORD_WEBHOOK env var)
+  discord_enabled: false
+  discord_webhook_url: ""
+
+  # Telegram (set RW_TELEGRAM_TOKEN and RW_TELEGRAM_CHAT_ID env vars)
+  telegram_enabled: false
+  telegram_bot_token: ""
+  telegram_chat_id: ""
+
+  # Email (set RW_EMAIL_* env vars)
+  email_enabled: false
+  smtp_host: "smtp.gmail.com"
+  smtp_port: 587
+  smtp_user: ""
+  smtp_password: ""
+  email_from: ""
+  email_to: ""
+
+  # Custom webhook (set RW_WEBHOOK_URL env var)
+  webhook_enabled: false
+  webhook_url: ""
+  webhook_headers: ""
+
+# VPS / Production settings
+vps:
+  auto_reconnect: true
+  watchdog_interval: 60       # Seconds between health checks
+  max_restart_attempts: 3
+  restart_cooldown: 300       # Seconds
+
+  # Meta EA settings
+  meta_ea:
+    magic_number: 123456
+    max_spread_pips: 3
+    slippage_points: 10
+    reconnect_delay: 10
+
+# Firm filtering (which firms to track)
+firm_filters:
+  # Only track firms that allow EAs/bots
+  require_ea_allowed: true
+  require_bots_allowed: true
+
+  # Minimum account size to consider
+  min_account_size: 10000
+
+  # Maximum fee to consider
+  max_fee: 1000
+
+  # Preferred asset classes
+  preferred_asset_classes: ["cfd", "futures"]
+
+  # Excluded firms (known issues)
+  excluded: []
+
+# Portfolio construction
+portfolio:
+  max_strategies: 50
+  max_concurrent_positions: 200
+  max_drawdown_pct: 10
+  target_sharpe: 2.0
+  rebalance_frequency: "monthly"
+
+  # Risk allocation per strategy
+  max_strategy_allocation: 0.10  # 10% per strategy
+  min_strategy_allocation: 0.02  # 2% per strategy

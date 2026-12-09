@@ -1,0 +1,212 @@
+//+------------------------------------------------------------------+
+//| {{ strategy.name }}.mq5 — Auto-generated MQL5 strategy           |
+//| Generated: {{ timestamp }}                                       |
+//| Hypothesis: {{ strategy.name }}                                |
+//| Symbol: {{ strategy.symbol }} | Timeframe: {{ strategy.timeframe }} | Type: {{ strategy.strategy_type }} |
+//| Implements IStrategy interface for Meta EA                      |
+//+------------------------------------------------------------------+
+#property copyright "Trishul Auto-Generated"
+#property link      "https://trishul.trading"
+#property version   "1.00"
+#property strict
+
+#include <Trade\Trade.mqh>
+#include <Indicators\Indicators.mqh>
+
+// Interface implementation
+#include "..\src\StrategyInterface.mqh"
+
+class {{ strategy.name }} : public IStrategy
+{
+private:
+    // === Indicators ===
+    {% for indicator in indicators %}
+    {{ indicator.mq5_type }}* m_{{ indicator.name }};
+    {% endfor %}
+
+    CTrade m_trade;
+
+    // === Parameters ===
+    {% for param in parameters %}
+    {{ param.mq5_type }} m_{{ param.name }} = {{ param.default }};
+    {% endfor %}
+
+public:
+    {{ strategy.name }}()
+    {
+        m_trade.SetExpertMagicNumber({{ magic_number }});
+    }
+
+    ~{{ strategy.name }}()
+    {
+        {% for indicator in indicators %}
+        delete m_{{ indicator.name }};
+        {% endfor %}
+    }
+
+    // IStrategy interface
+    virtual bool OnInit(const string& params) override
+    {
+        // Parse parameters from JSON string
+        if(!ParseParams(params))
+            return false;
+
+        // Initialize indicators
+        {% for indicator in indicators %}
+        m_{{ indicator.name }} = new {{ indicator.mq5_type }}({{ indicator.mq5_init }});
+        if(!m_{{ indicator.name }}.Create(_Symbol, _Period))
+            return false;
+        {% endfor %}
+
+        return true;
+    }
+
+    virtual void OnTick() override
+    {
+        // Wait for indicators to be ready
+        {% for indicator in indicators %}
+        if(!m_{{ indicator.name }}.IsReady())
+            return;
+        {% endfor %}
+
+        // Regime filter
+        {% if regime_filter %}
+        if(!({{ regime_filter }}))
+            return;
+        {% endif %}
+
+        // Session filter
+        if(!IsTradingSession())
+            return;
+
+        // Position management
+        if(m_trade.PositionsTotal() > 0)
+            ManagePositions();
+
+        // === ENTRY LOGIC ===
+        // {{ strategy.entry_logic }}
+
+        // Long entry
+        if({{ long_condition }})
+        {
+            double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+            double sl = ask - {{ long_stop_distance }};
+            {% if target_is_absolute %}
+            double tp = {{ long_target_price }};
+            {% else %}
+            double tp = ask + {{ long_target_distance }};
+            {% endif %}
+            double volume = CalculateVolume();
+
+            if(m_trade.PositionOpen(_Symbol, ORDER_TYPE_BUY, volume,
+                ask, sl, tp, "{{ strategy.name }} Long"))
+            {
+                Print("Long entry: ", volume, " lots at ", ask, " SL: ", sl, " TP: ", tp);
+            }
+        }
+
+        // Short entry
+        if({{ short_condition }})
+        {
+            double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+            double sl = bid + {{ short_stop_distance }};
+            {% if target_is_absolute %}
+            double tp = {{ short_target_price }};
+            {% else %}
+            double tp = bid - {{ short_target_distance }};
+            {% endif %}
+            double volume = CalculateVolume();
+
+            if(m_trade.PositionOpen(_Symbol, ORDER_TYPE_SELL, volume,
+                bid, sl, tp, "{{ strategy.name }} Short"))
+            {
+                Print("Short entry: ", volume, " lots at ", bid, " SL: ", sl, " TP: ", tp);
+            }
+        }
+    }
+
+    virtual void OnTrade(const TradeResult& result) override
+    {
+        // Handle trade events (fill, reject, etc.)
+        if(result.retcode != TRADE_RETCODE_DONE)
+        {
+            Print("Trade failed: ", result.retcode, " - ", result.comment);
+        }
+    }
+
+    virtual StrategyParams GetParams() const override
+    {
+        StrategyParams params;
+        {% for param in parameters %}
+        params.{{ param.name }} = m_{{ param.name }};
+        {% endfor %}
+        return params;
+    }
+
+    virtual string Name() const override
+    {
+        return "{{ strategy.name }}";
+    }
+
+private:
+    bool ParseParams(const string& jsonParams)
+    {
+        // Simple JSON parsing for parameters
+        // In production, use a proper JSON parser
+        return true;
+    }
+
+    bool IsTradingSession()
+    {
+        // Implement session filter logic
+        MqlDateTime dt;
+        TimeCurrent(dt);
+        {% if session_filter == "rth" %}
+        // RTH: 13:30-20:00 UTC for US indices/futures
+        return (dt.hour >= 13 && dt.hour < 20);
+        {% elif session_filter == "overlap" %}
+        // London/NY overlap: 13:00-16:00 UTC
+        return (dt.hour >= 13 && dt.hour < 16);
+        {% else %}
+        // 24h markets (crypto, gold, FX)
+        return true;
+        {% endif %}
+    }
+
+    void ManagePositions()
+    {
+        {% if trailing_stop %}
+        // Trailing stop logic
+        for(int i = m_trade.PositionsTotal() - 1; i >= 0; i--)
+        {
+            ulong ticket = m_trade.GetPositionTicket(i);
+            if(m_trade.PositionSelectByTicket(ticket))
+            {
+                if(m_trade.PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY)
+                {
+                    double trailPrice = {{ trail_long_price }};
+                    m_trade.PositionModify(ticket, trailPrice, m_trade.PositionGetDouble(POSITION_TP));
+                }
+                else if(m_trade.PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_SELL)
+                {
+                    double trailPrice = {{ trail_short_price }};
+                    m_trade.PositionModify(ticket, trailPrice, m_trade.PositionGetDouble(POSITION_TP));
+                }
+            }
+        }
+        {% endif %}
+    }
+
+    double CalculateVolume()
+    {
+        // Risk-based position sizing
+        double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * m_RiskPerTradePct / 100.0;
+        double slPoints = {{ long_stop_distance }};  // Distance in price points
+        double slValue = slPoints * SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+
+        if(slValue > 0)
+            return NormalizeDouble(riskAmount / slValue, 2);
+
+        return 0.01;
+    }
+};

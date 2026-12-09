@@ -1,0 +1,137 @@
+// {{ strategy.name }}.cs — Auto-generated NinjaScript strategy
+// Generated: {{ timestamp }}
+// Hypothesis: {{ strategy.name }}
+// Symbol: {{ strategy.symbol }} | Timeframe: {{ strategy.timeframe }} | Type: {{ strategy.strategy_type }}
+//
+// Place in: Documents/NinjaTrader 8/bin/Custom/Strategies/
+// Compile in NinjaScript Editor (F5)
+
+#region Using declarations
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using NinjaTrader.Data;
+using NinjaTrader.Gui.Chart;
+using NinjaTrader.NinjaScript;
+using NinjaTrader.NinjaScript.DrawingTools;
+using NinjaTrader.NinjaScript.Indicators;
+using NinjaTrader.NinjaScript.Strategies;
+#endregion
+
+namespace NinjaTrader.NinjaScript.Strategies
+{
+    public class {{ strategy.name }} : Strategy
+    {
+        // === Indicators ===
+        {% for indicator in indicators %}
+        private {{ indicator.type }} {{ indicator.name }};
+        {% endfor %}
+
+        // === Parameters ===
+        {% for param in parameters %}
+        [NinjaScriptProperty]
+        [Range({{ param.min }}, {{ param.max }})]
+        [Display(Name = "{{ param.display_name }}", GroupName = "Parameters", Order = {{ param.order }})]
+        public {{ param.type }} {{ param.name }} { get; set; } = {{ param.default }};
+        {% endfor %}
+
+        protected override void OnStateChange()
+        {
+            if (State == State.SetDefaults)
+            {
+                Description = "{{ description }}";
+                Name = "{{ strategy.name }}";
+                Calculate = Calculate.OnBarClose;
+                EntriesPerDirection = 1;
+                EntryHandling = EntryHandling.AllEntries;
+                IsExitOnSessionCloseStrategy = {{ exit_on_session_close }};
+                ExitOnSessionCloseSeconds = 30;
+                IsFillLimitOnTouch = false;
+                MaximumBarsLookBack = MaximumBarsLookBack.TwoHundredFiftySix;
+                OrderFillResolution = OrderFillResolution.Standard;
+                Slippage = {{ slippage }};
+                StartBehavior = StartBehavior.WaitUntilFlat;
+                TimeInForce = TimeInForce.Gtc;
+                TraceOrders = false;
+                RealtimeErrorHandling = RealtimeErrorHandling.StopCancelClose;
+                StopTargetHandling = StopTargetHandling.PerEntryExecution;
+                BarsRequiredToTrade = {{ bars_required }};
+            }
+            else if (State == State.Configure)
+            {
+                // Add additional data series if needed
+            }
+            else if (State == State.DataLoaded)
+            {
+                // Initialize indicators
+                {% for indicator in indicators %}
+                {{ indicator.name }} = {{ indicator.init }};
+                {% endfor %}
+            }
+        }
+
+        protected override void OnBarUpdate()
+        {
+            if (CurrentBar < BarsRequiredToTrade) return;
+
+            // Session filter
+            {% if session_filter == "rth" %}
+            if (ToTime(Time[0]) < 93000 || ToTime(Time[0]) > 160000) return;
+            {% elif session_filter == "overlap" %}
+            if (ToTime(Time[0]) < 130000 || ToTime(Time[0]) > 160000) return;
+            {% endif %}
+
+            // Regime filter
+            {% if regime_filter %}
+            if (!({{ regime_filter }})) return;
+            {% endif %}
+
+            // === ENTRY LOGIC ===
+            // {{ strategy.entry_logic }}
+
+            // Long entry
+            if ({{ long_condition }})
+            {
+                EnterLong({{ position_size }}, @"Long Entry");
+                // Set initial stop
+                SetStopLoss(@"Long Entry", CalculationMode.Price, {{ long_stop_price }}, false);
+                // Set target
+                {% if target_is_absolute %}
+                SetProfitTarget(@"Long Entry", CalculationMode.Price, {{ long_target_price }}, false);
+                {% else %}
+                SetProfitTarget(@"Long Entry", CalculationMode.Price, {{ long_target_price }}, false);
+                {% endif %}
+            }
+
+            // Short entry
+            if ({{ short_condition }})
+            {
+                EnterShort({{ position_size }}, @"Short Entry");
+                SetStopLoss(@"Short Entry", CalculationMode.Price, {{ short_stop_price }}, false);
+                {% if target_is_absolute %}
+                SetProfitTarget(@"Short Entry", CalculationMode.Price, {{ short_target_price }}, false);
+                {% else %}
+                SetProfitTarget(@"Short Entry", CalculationMode.Price, {{ short_target_price }}, false);
+                {% endif %}
+            }
+        }
+
+        protected override void OnExecutionUpdate(Execution execution, string executionId, double price, int quantity, MarketPosition marketPosition, string orderId, DateTime time)
+        {
+            // Trail stop logic
+            {% if trailing_stop %}
+            if (marketPosition == MarketPosition.Long && execution.Order.OrderType == OrderType.Market)
+            {
+                double trailPrice = {{ trail_long_price }};
+                ExitLongStopMarket(0, true, execution.Quantity, trailPrice, @"Trail Stop", @"Long Entry");
+            }
+            else if (marketPosition == MarketPosition.Short && execution.Order.OrderType == OrderType.Market)
+            {
+                double trailPrice = {{ trail_short_price }};
+                ExitShortStopMarket(0, true, execution.Quantity, trailPrice, @"Trail Stop", @"Short Entry");
+            }
+            {% endif %}
+        }
+    }
+}

@@ -1,0 +1,188 @@
+name: Repo Hygiene & Structure Validation
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Daily at 2 AM UTC
+    - cron: '0 2 * * *'
+    # Weekly Sunday 3 AM UTC
+    - cron: '0 3 * * 0'
+    # Monthly 1st 4 AM UTC
+    - cron: '0 4 1 * *'
+
+jobs:
+  hygiene:
+    name: Hygiene Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -q ruff pre-commit
+          pip install -q -r requirements.txt 2>/dev/null || true
+
+      - name: Run pre-commit hooks
+        run: |
+          pre-commit run --all-files --show-diff-on-failure
+
+      - name: Validate structure (weekly/monthly)
+        if: github.event_name == 'schedule' || github.event_name == 'pull_request'
+        run: |
+          python scripts/maintenance/repo_hygiene.py --weekly
+
+      - name: Check repo size
+        if: github.event_name == 'schedule'
+        run: |
+          echo "Repo size:"
+          du -sh . --exclude=.git
+          echo ""
+          echo "Large files (>10MB):"
+          find . -type f -size +10M ! -path "./.git/*" ! -path "./data/tick/*" 2>/dev/null | head -20 || echo "None"
+
+      - name: Check strategy counts
+        if: github.event_name == 'schedule'
+        run: |
+          echo "Strategy counts:"
+          for dir in ea/meta_ea/strategies ea/meta_ea/strategies/testing ea/meta_ea/strategies/archived; do
+            if [ -d "$dir" ]; then
+              count=$(find "$dir" -name "*.mqh" -o -name "*.mq5" -o -name "*.cs" | wc -l)
+              echo "  $dir: $count"
+            fi
+          done
+
+  structure:
+    name: Structure Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required directories
+        run: |
+          required=(
+            "bridges/nt8/python"
+            "bridges/mt5/data_pipeline"
+            "bridges/mt5/mcp_server"
+            "ea/meta_ea/src"
+            "ea/meta_ea/strategies"
+            "dash/quant_dash/core"
+            "dash/quant_dash/optimizer"
+            "dash/quant_dash/simulator"
+            "loops/audit"
+            "loops/rules_watcher"
+            "loops/research"
+            "config"
+            "scripts/analysis"
+            "scripts/validation"
+            "scripts/backtest"
+            "scripts/sweep"
+            "vault/obsidian/01_Hypotheses"
+          )
+
+          for dir in "${required[@]}"; do
+            if [ ! -d "$dir" ]; then
+              echo "❌ Missing: $dir"
+              exit 1
+            fi
+            echo "✅ $dir"
+          done
+
+      - name: Check forbidden root files
+        run: |
+          forbidden=(*.py *.cs *.mq5 *.json *.log *.ex5 *.html)
+          allowed=(CLAUDE.md README.md requirements.txt .gitignore .env .env.example DEPLOYMENT_SUMMARY.md PROGRESS_SUMMARY.md PROJECT_STATUS.md pyproject.toml)
+
+          for f in *; do
+            if [ -f "$f" ]; then
+              match=0
+              for a in "${allowed[@]}"; do
+                if [[ "$f" == "$a" ]]; then match=1; fi
+              done
+              for p in "${forbidden[@]}"; do
+                if [[ "$f" == $p ]]; then match=0; fi
+              done
+              if [[ $match -eq 0 ]]; then
+                echo "❌ Forbidden root file: $f"
+                exit 1
+              fi
+            fi
+          done
+          echo "✅ Root files valid"
+
+      - name: Check data/tick is external
+        run: |
+          if [ -d "data/tick" ]; then
+            echo "⚠️ data/tick/ exists (should be external)"
+            echo "   Size: $(du -sh data/tick 2>/dev/null | cut -f1)"
+          else
+            echo "✅ data/tick/ is external"
+          fi
+
+      - name: Check backtests organized
+        run: |
+          if [ -d "data/backtests" ]; then
+            flat=$(find data/backtests -maxdepth 1 -name "*.json" | wc -l)
+            if [ "$flat" -gt 0 ]; then
+              echo "⚠️ data/backtests/ has $flat flat files (should be per-strategy subdirs)"
+            else
+              echo "✅ data/backtests/ organized by strategy"
+            fi
+          fi
+
+  lint:
+    name: Python Lint (Ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install ruff
+        run: pip install -q ruff
+
+      - name: Run ruff check
+        run: ruff check .
+
+      - name: Run ruff format check
+        run: ruff format --check .
+
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -q pytest pytest-asyncio pytest-cov
+          pip install -q -r requirements.txt 2>/dev/null || true
+
+      - name: Run tests
+        run: pytest tests/ -v --tb=short -x

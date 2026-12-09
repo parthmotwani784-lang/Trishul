@@ -1,0 +1,12 @@
+{
+  "strategy_name": "gold_breakout",
+  "symbol": "XAUUSD",
+  "timeframe": "Minute15",
+  "start_date": "2018-01-01",
+  "end_date": "2026-11-29",
+  "parameters": {},
+  "commission": 2.5,
+  "slippage": 1,
+  "session_template": "CME US Index Futures RTH",
+  "starting_capital": 100000.0
+}

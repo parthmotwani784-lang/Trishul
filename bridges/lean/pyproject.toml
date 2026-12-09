@@ -1,0 +1,94 @@
+[project]
+name = "trishul-lean-bridge"
+version = "0.1.0"
+description = "LEAN (QuantConnect) bridge for Trishul research pipeline — independent backtesting validator"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Trishul Research", email = "research@trishul.local"}
+]
+dependencies = [
+    "lean>=1.0.235",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "structlog>=24.0",
+    "pyyaml>=6.0",
+    "python-dateutil>=2.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+    "pytest-mock>=3.12",
+    "pytest-cov>=4.1",
+    "ruff>=0.3",
+    "black>=23.0",
+    "mypy>=1.0",
+    "pre-commit>=3.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/trishul/trishul"
+Repository = "https://github.com/trishul/trishul"
+Issues = "https://github.com/trishul/trishul/issues"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["trishul_lean_bridge*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+select = [
+    "E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "T20", "PIE", "PT", "RSE", "RET", "ERA", "PD", "PGH", "PL", "TRY", "NPY", "TCH", "INT", "ARG", "PTH", "FUR", "LOG", "PERF", "AIR", "DTZ", "EXE", "ISC", "ICN", "BLE", "FLY", "FA", "QF", "TID", "SLF", "TRYC"
+]
+ignore = ["E501"]  # line length handled by black
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = true
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+include = '\\.pyi?$'
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+strict_optional = true
+no_implicit_optional = true
+check_untyped_defs = true
+enable_error_code = ["unused-ignore", "no-untyped-def"]
+
+[tool.coverage.run]
+source = ["src/trishul_lean_bridge"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]

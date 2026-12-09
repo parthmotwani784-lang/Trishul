@@ -1,0 +1,24 @@
+TRISHUL FRONTEND THEME UPDATE
+
+Changed files:
+- src/index.css
+  - Enforces the Trishul Midnight dark palette regardless of Windows/browser light-mode preference.
+  - Removes the OS-driven light palette override that could make the dashboard appear white.
+  - Adds --neon-cyan as a compatibility alias for existing UI components.
+- tailwind.config.js
+  - Aligns Tailwind colour tokens with the same Trishul Midnight palette.
+
+No React/TypeScript components, simulation logic, calculations, API calls, data parsing,
+prop-firm rules, or strategy/backtesting logic were changed.
+
+Build verification:
+- A production build could not be completed in this environment because the uploaded
+  node_modules directory does not contain the React packages/types required by TypeScript.
+- On your Windows machine, run `npm install` once, then `npm run build`.
+
+To run:
+1. Extract this ZIP.
+2. Open the `react` folder in VS Code.
+3. Open Terminal in VS Code.
+4. Run `npm install`
+5. Run `npm run dev`

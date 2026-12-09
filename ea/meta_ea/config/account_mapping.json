@@ -1,0 +1,36 @@
+{
+  "accounts": [
+    {
+      "account_id": 5058852468,
+      "firm": "ftmo",
+      "program": "100K 2-Step",
+      "phase": "phase_1",
+      "strategies": [
+        "ATRSqueeze_USDCHF_H4",
+        "ATRSqueeze_AUDUSD_H4",
+        "ATRSqueeze_EURUSD_H4",
+        "ATRSqueeze_NZDUSD_H4",
+        "ATRSqueeze_USDJPY_D1",
+        "BBSqueeze_USDJPY_H4",
+        "BBSqueeze_EURUSD_H4",
+        "BBSqueeze_USDJPY_D1",
+        "BBSqueeze_GBPUSD_D1",
+        "MeanReversion_EURUSD_4h",
+        "MeanReversion_GBPUSD_H4",
+        "MeanReversion_NZDUSD_H4",
+        "MeanReversion_USDCHF_H4",
+        "MeanReversion_AUDUSD_H4",
+        "MeanReversion_USDCAD_H4",
+        "MultiTFTrend_GBPUSD_D1H4",
+        "MultiTFTrend_USDJPY_D1H4",
+        "Supertrend_USDCHF_D1",
+        "Supertrend_GBPUSD_D1",
+        "Supertrend_NZDUSD_D1",
+        "MACrossover_EURUSD_H1_Best_G3G7_v2"
+      ],
+      "max_risk_pct": 0.005,
+      "is_active": true
+    }
+  ],
+  "rebalance_hours": 24
+}

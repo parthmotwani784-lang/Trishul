@@ -1,0 +1,42 @@
+# MetaEABridge Server Configuration
+# Connects Meta EA (MT5) to Quant Dash pipeline
+
+server:
+  host: "0.0.0.0"
+  port: 50051
+  max_workers: 10
+  keepalive_timeout: 30
+
+# Quant Dash integration
+quant_dash:
+  enabled: true
+  host: "localhost"
+  port: 8080
+  api_key: ""  # Optional API key for Quant Dash HTTP API
+  redis_url: "redis://localhost:6379/0"  # For pub/sub of trade events
+
+# Meta EA instance management
+meta_ea:
+  heartbeat_interval_seconds: 30
+  max_missed_heartbeats: 3
+  state_persistence_path: "./data/meta_ea_state.json"
+
+# Logging
+logging:
+  level: "INFO"
+  format: "json"
+  file: "./logs/metaea_bridge.log"
+
+# gRPC settings
+grpc:
+  max_message_size_mb: 16
+  enable_reflection: true
+
+# Alert thresholds (for Quant Dash monitoring)
+alerts:
+  max_portfolio_dd_pct: 0.10
+  max_daily_loss_pct: 0.03
+  max_strategy_dd_pct: 0.15
+  max_consecutive_losses: 60
+  win_rate_drop_pct: 0.15
+  profit_factor_threshold: 1.0
