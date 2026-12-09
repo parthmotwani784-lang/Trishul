@@ -1,0 +1,82 @@
+# Build artifacts
+bridges/mt5/connector/bin/
+bridges/mt5/connector/obj/
+dash/quant_dash/ui/react/dist/
+dash/quant_dash/ui/react/node_modules/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Data (large, regenerated)
+data/tick/
+data/backtests/
+data/live/
+
+# Logs
+logs/
+*.log
+
+# Test artifacts
+test_output/
+test_data/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Distribution
+*.egg-info/
+dist/
+build/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Compiled MQL5
+*.ex5
+
+# Generated strategy files (auto-regenerated)
+ea/meta_ea/strategies/*.mq5
+bridges/nt8/python/strategies/*.cs
+
+# Vault hypotheses (auto-generated)
+vault/obsidian/01_Hypotheses/*.json
+!vault/obsidian/01_Hypotheses/propfirm300_strategies.json
+!vault/obsidian/01_Hypotheses/TestDonchianBreakout_hypothesis.json
+
+# Blueprint templates (reference only)
+blueprints/
+
+# Maintenance scripts output
+scripts/maintenance/*.log

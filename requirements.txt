@@ -1,0 +1,49 @@
+# Trishul Python Dependencies
+# Generated from full project import scan
+
+# ==================== CORE ====================
+pyyaml>=6.0
+ruamel.yaml>=0.18.0
+
+# ==================== DATA PROCESSING ====================
+numpy>=1.24
+pandas>=2.0
+scipy>=1.11
+
+# ==================== ASYNC HTTP / NETWORKING ====================
+aiohttp>=3.9
+aiofiles>=23.0
+requests>=2.31
+httpx>=0.25
+
+# ==================== FASTAPI BACKEND (Dashboard API) ====================
+fastapi>=0.104
+uvicorn[standard]>=0.24
+websockets>=12.0
+
+# ==================== WEB SCRAPING (Rules Watcher) ====================
+beautifulsoup4>=4.12
+lxml>=4.9
+
+# ==================== TEMPLATING (Strategy Generation) ====================
+jinja2>=3.1
+
+# ==================== VALIDATION / SETTINGS ====================
+pydantic>=2.5
+pydantic-settings>=2.1
+
+# ==================== MT5 BRIDGE ====================
+# MetaTrader5>=5.0.45  # Install after MT5 terminal is installed
+
+# ==================== DEVELOPMENT / TESTING ====================
+pytest>=7.4
+pytest-asyncio>=0.21
+pytest-cov>=4.1
+ruff>=0.1.0
+black>=23.0
+mypy>=1.7
+
+# ==================== OPTIONAL / UTILITIES ====================
+python-dotenv>=1.0
+tqdm>=4.66
+psutil>=5.9
