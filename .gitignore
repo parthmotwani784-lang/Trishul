@@ -1,6 +1,10 @@
 # Build artifacts
 bridges/mt5/connector/bin/
 bridges/mt5/connector/obj/
+bridges/mt5/connector/publish/
+bridges/metaea_bridge/connector/bin/
+bridges/metaea_bridge/connector/obj/
+bridges/metaea_bridge/connector/publish/
 dash/quant_dash/ui/react/dist/
 dash/quant_dash/ui/react/node_modules/
 

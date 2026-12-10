@@ -28,26 +28,26 @@ repos:
       # Block large files (>10MB) except data/tick
       - id: no-large-files
         name: "Block files > 10MB"
-        entry: bash -c 'find . -type f -size +10M ! -path "./.git/*" ! -path "./data/tick/*" 2>/dev/null | grep -q . && { echo "❌ Large files found:"; find . -type f -size +10M ! -path "./.git/*" ! -path "./data/tick/*"; exit 1; } || exit 0'
+        entry: python scripts/maintenance/check_large_files.py
         language: system
         stages: [commit]
-        verbose: true
+        pass_filenames: false
 
       # Block compiled binaries
       - id: no-compiled-binaries
         name: "Block .ex5, .dll, .exe"
-        entry: bash -c 'find . \( -name "*.ex5" -o -name "*.dll" -o -name "*.exe" \) ! -path "./.git/*" ! -path "./node_modules/*" ! -path "./bridges/mt5/connector/bin/*" ! -path "./bridges/mt5/connector/obj/*" 2>/dev/null | grep -q . && { echo "❌ Compiled binaries found:"; find . \( -name "*.ex5" -o -name "*.dll" -o -name "*.exe" \) ! -path "./.git/*" ! -path "./node_modules/*" ! -path "./bridges/mt5/connector/bin/*" ! -path "./bridges/mt5/connector/obj/*"; exit 1; } || exit 0'
+        entry: python scripts/maintenance/check_binaries.py
         language: system
         stages: [commit]
-        verbose: true
+        pass_filenames: false
 
       # Block Python cache files
       - id: no-python-cache
         name: "Block __pycache__, .pyc"
-        entry: bash -c 'find . \( -name "__pycache__" -o -name "*.pyc" -o -name "*.pyo" \) ! -path "./.git/*" 2>/dev/null | grep -q . && { echo "❌ Python cache found:"; find . \( -name "__pycache__" -o -name "*.pyc" -o -name "*.pyo" \) ! -path "./.git/*"; exit 1; } || exit 0'
+        entry: python scripts/maintenance/check_python_cache.py
         language: system
         stages: [commit]
-        verbose: true
+        pass_filenames: false
 
       # Validate repo structure
       - id: validate-structure
@@ -60,7 +60,7 @@ repos:
       # Check for forbidden root files
       - id: no-forbidden-root-files
         name: "No forbidden root files"
-        entry: bash -c 'forbidden="*.py *.cs *.mq5 *.json *.log *.ex5 *.html"; allowed="CLAUDE.md README.md requirements.txt .gitignore .env .env.example DEPLOYMENT_SUMMARY.md PROGRESS_SUMMARY.md PROJECT_STATUS.md pyproject.toml"; for f in *; do if [[ -f "$f" ]]; then match=0; for a in $allowed; do [[ "$f" == "$a" ]] && match=1; done; for p in $forbidden; do [[ "$f" == $p ]] && match=0; done; [[ $match -eq 0 ]] && { echo "❌ Forbidden root file: $f"; exit 1; }; fi; done; exit 0'
+        entry: python scripts/maintenance/check_root_files.py
         language: system
         stages: [commit]
-        verbose: true
+        pass_filenames: false

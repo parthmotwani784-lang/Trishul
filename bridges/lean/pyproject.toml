@@ -56,7 +56,7 @@ addopts = "-v --tb=short"
 line-length = 100
 target-version = "py310"
 select = [
-    "E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "T20", "PIE", "PT", "RSE", "RET", "ERA", "PD", "PGH", "PL", "TRY", "NPY", "TCH", "INT", "ARG", "PTH", "FUR", "LOG", "PERF", "AIR", "DTZ", "EXE", "ISC", "ICN", "BLE", "FLY", "FA", "QF", "TID", "SLF", "TRYC"
+    "E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "T20", "PIE", "PT", "RSE", "RET", "ERA", "PD", "PGH", "PL", "TRY", "NPY", "TCH", "INT", "ARG", "PTH", "LOG", "PERF", "AIR", "DTZ", "EXE", "ISC", "ICN", "BLE", "FLY", "FA", "TID", "SLF"
 ]
 ignore = ["E501"]  # line length handled by black
 
